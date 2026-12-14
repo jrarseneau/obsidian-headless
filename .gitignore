@@ -1,0 +1,8 @@
+# Local runtime data from compose. Never commit these.
+.env
+vault/
+config/
+secrets/
+
+# macOS
+.DS_Store

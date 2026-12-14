@@ -1,0 +1,19 @@
+# Weekly PRs to keep GitHub Actions and the Node base image current.
+# (The obsidian-headless npm version is tracked by check-upstream.yml instead,
+# because it's pinned through a Dockerfile ARG that Dependabot doesn't read.)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Stay on Node 22 (the minimum obsidian-headless supports) until a
+      # deliberate move to a newer LTS.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

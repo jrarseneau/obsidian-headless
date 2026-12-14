@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>obsidian-headless</Name>
+  <Repository>ghcr.io/jrarseneau/obsidian-headless:latest</Repository>
+  <Registry>https://github.com/users/jrarseneau/packages/container/package/obsidian-headless</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/jrarseneau/obsidian-headless/issues</Support>
+  <Project>https://github.com/jrarseneau/obsidian-headless</Project>
+  <Overview>Runs the official Obsidian Headless client (Obsidian Sync without the desktop app) to keep a vault synced on your server. Config sync is off, so it never changes your devices' settings. Runs as 99:100 with a read-only root filesystem, all capabilities dropped and no ports. Needs an Obsidian Sync subscription. Unofficial: not affiliated with Obsidian. Setup: see the README.</Overview>
+  <Category>Productivity: Backup: Tools:</Category>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/jrarseneau/obsidian-headless/main/unraid/obsidian-headless.xml</TemplateURL>
+  <Icon/>
+  <ExtraParams>--user 99:100 --init --restart unless-stopped --read-only --tmpfs /tmp:size=64m,mode=1777 --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 128 --memory 1g</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>Before first start: create the auth_token and e2ee_password files described in the README.</Requires>
+
+  <Config Name="Vault" Target="/vault" Default="/mnt/user/appdata/obsidian-headless/vault" Mode="rw" Description="Vault folder, empty on first start, owner 99:100. A pool path (e.g. /mnt/cache/appdata/...) gives more reliable change detection than /mnt/user." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/obsidian-headless/vault</Config>
+  <Config Name="Config" Target="/config" Default="/mnt/user/appdata/obsidian-headless/config" Mode="rw" Description="Sync state, including the derived encryption key. Owner 99:100, mode 700." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/obsidian-headless/config</Config>
+  <Config Name="Auth token file" Target="/run/secrets/obsidian_auth_token" Default="/mnt/user/appdata/obsidian-headless/secrets/auth_token" Mode="ro" Description="File holding your Obsidian auth token (create with the login command in the README). Owner 99:100, mode 400." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/obsidian-headless/secrets/auth_token</Config>
+  <Config Name="Encryption password file" Target="/run/secrets/obsidian_e2ee_password" Default="/mnt/user/appdata/obsidian-headless/secrets/e2ee_password" Mode="ro" Description="End-to-end encryption password. Read on first run only. Empty the file afterwards; keep the mapping." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/obsidian-headless/secrets/e2ee_password</Config>
+
+  <Config Name="Remote vault" Target="OBSIDIAN_VAULT" Default="" Description="Remote vault name or ID, exactly as ob sync-list-remote shows it." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Sync mode" Target="SYNC_MODE" Default="pull-only|bidirectional|mirror-remote" Description="Start with pull-only. Switch to bidirectional once you've tested sync." Type="Variable" Display="always" Required="true" Mask="false">pull-only</Config>
+  <Config Name="Device name" Target="DEVICE_NAME" Default="obsidian-headless" Description="Shown in Obsidian Sync version history." Type="Variable" Display="always" Required="true" Mask="false">obsidian-headless</Config>
+  <Config Name="Conflict strategy" Target="CONFLICT_STRATEGY" Default="merge|conflict" Description="merge, or conflict (keep both versions as conflict files)." Type="Variable" Display="advanced" Required="true" Mask="false">merge</Config>
+  <Config Name="File types" Target="FILE_TYPES" Default="" Description="Optional. Blank = image,audio,pdf,video. Add unsupported to also sync other file types." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Excluded folders" Target="EXCLUDED_FOLDERS" Default="" Description="Optional, comma-separated." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="TZ" Target="TZ" Default="UTC" Description="Time zone for log timestamps." Type="Variable" Display="advanced" Required="false" Mask="false">UTC</Config>
+  <Config Name="Auth token path (in container)" Target="OBSIDIAN_AUTH_TOKEN_FILE" Default="/run/secrets/obsidian_auth_token" Description="Leave as is." Type="Variable" Display="advanced" Required="true" Mask="false">/run/secrets/obsidian_auth_token</Config>
+  <Config Name="Encryption password path (in container)" Target="OBSIDIAN_E2EE_PASSWORD_FILE" Default="/run/secrets/obsidian_e2ee_password" Description="Leave as is." Type="Variable" Display="advanced" Required="true" Mask="false">/run/secrets/obsidian_e2ee_password</Config>
+</Container>

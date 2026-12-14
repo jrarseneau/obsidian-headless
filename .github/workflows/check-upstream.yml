@@ -1,0 +1,48 @@
+name: Check for new obsidian-headless
+
+# Weekly: compare the version pinned in the Dockerfile with the latest on npm.
+# If npm is ahead, open one issue (no duplicates) so the bump is a deliberate,
+# reviewed change. obsidian-headless is 0.x and can break between releases.
+
+on:
+  schedule:
+    - cron: "41 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compare versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          pinned="$(sed -n 's/^ARG OBSIDIAN_HEADLESS_VERSION=//p' Dockerfile)"
+          latest="$(npm view obsidian-headless version)"
+          echo "Pinned: $pinned  Latest on npm: $latest"
+          [ "$pinned" = "$latest" ] && { echo "Up to date."; exit 0; }
+
+          # Only act if npm is actually newer (not a downgrade or a pre-release).
+          newest="$(printf '%s\n%s\n' "$pinned" "$latest" | sort -V | tail -n1)"
+          [ "$newest" = "$latest" ] || { echo "Pinned version is newer than npm latest; nothing to do."; exit 0; }
+
+          title="obsidian-headless $latest is available (pinned: $pinned)"
+          if gh issue list --state open --search "in:title \"obsidian-headless $latest is available\"" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "Issue already open."; exit 0
+          fi
+          gh issue create --title "$title" --body "$(cat <<EOF
+          npm has **obsidian-headless $latest**; the image pins **$pinned**.
+
+          To release it:
+          1. Read the upstream changelog for breaking changes: https://github.com/obsidianmd/obsidian-headless/blob/master/CHANGELOG.md
+          2. Change \`ARG OBSIDIAN_HEADLESS_VERSION=$pinned\` to \`$latest\` in the \`Dockerfile\`.
+          3. Commit and push to \`main\`. The **Build image** workflow tests and publishes \`:$latest\` and \`:latest\`.
+          EOF
+          )"

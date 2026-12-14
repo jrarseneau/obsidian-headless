@@ -1,0 +1,63 @@
+# obsidian-headless with Docker Compose.
+#
+#   cp .env.example .env    # then edit it
+#   mkdir -p vault config secrets
+#   (get the token and password: see README → "Credentials")
+#   docker compose up -d && docker compose logs -f
+#
+# Folder layout next to this file:
+#   ./vault/    the synced vault (empty on first start)
+#   ./config/   ob state, including the derived encryption key: keep it private
+#   ./secrets/  auth_token and e2ee_password files, mode 400
+
+name: obsidian-headless
+
+services:
+  obsidian-headless:
+    image: ghcr.io/jrarseneau/obsidian-headless:${IMAGE_TAG:-latest}
+    container_name: obsidian-headless
+    restart: unless-stopped
+    init: true
+    user: "${PUID:-1000}:${PGID:-1000}"
+
+    environment:
+      OBSIDIAN_VAULT: ${OBSIDIAN_VAULT:?Set OBSIDIAN_VAULT in .env}
+      SYNC_MODE: ${SYNC_MODE:-pull-only}
+      DEVICE_NAME: ${DEVICE_NAME:-obsidian-headless}
+      CONFLICT_STRATEGY: ${CONFLICT_STRATEGY:-merge}
+      FILE_TYPES: ${FILE_TYPES:-}
+      EXCLUDED_FOLDERS: ${EXCLUDED_FOLDERS:-}
+      TZ: ${TZ:-UTC}
+      OBSIDIAN_AUTH_TOKEN_FILE: /run/secrets/obsidian_auth_token
+      OBSIDIAN_E2EE_PASSWORD_FILE: /run/secrets/obsidian_e2ee_password
+
+    secrets:
+      - obsidian_auth_token
+      - obsidian_e2ee_password
+
+    volumes:
+      - ${VAULT_DIR:-./vault}:/vault
+      - ${STATE_DIR:-./config}:/config
+
+    # Lockdown. No ports: the client only makes outbound HTTPS/WebSocket connections.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 1g
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+secrets:
+  obsidian_auth_token:
+    file: ${SECRETS_DIR:-./secrets}/auth_token
+  obsidian_e2ee_password:
+    # Keep this file after setup, but empty it (`: > secrets/e2ee_password`).
+    file: ${SECRETS_DIR:-./secrets}/e2ee_password
