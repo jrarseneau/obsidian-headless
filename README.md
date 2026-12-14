@@ -52,9 +52,10 @@ chown -R 99:100 $B && chmod 700 $B/config $B/secrets
 # Auth token: interactive login. Only the token is saved.
 docker run --rm -it --user 99:100 -v $B/secrets:/out ghcr.io/jrarseneau/obsidian-headless login
 
-# Encryption password. Typed without echo, so it stays out of shell history.
+# Encryption password. Typed without echo and kept out of shell history (works in bash and zsh).
 # For a vault without end-to-end encryption, just press Enter.
-read -rsp 'E2EE password: ' P && printf '%s' "$P" > $B/secrets/e2ee_password && unset P; echo
+printf 'E2EE password: '; stty -echo; IFS= read -r P; stty echo; echo
+printf '%s' "$P" > $B/secrets/e2ee_password && unset P
 chown 99:100 $B/secrets/* && chmod 400 $B/secrets/*
 
 # Install the template
@@ -88,8 +89,9 @@ mkdir -p vault config secrets && chmod 700 config secrets
 docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD/secrets:/out" \
   ghcr.io/jrarseneau/obsidian-headless login
 
-# Encryption password. For a vault without end-to-end encryption, just press Enter.
-read -rsp 'E2EE password: ' P && printf '%s' "$P" > secrets/e2ee_password && unset P; echo
+# Encryption password (works in bash and zsh). For a vault without end-to-end encryption, just press Enter.
+printf 'E2EE password: '; stty -echo; IFS= read -r P; stty echo; echo
+printf '%s' "$P" > secrets/e2ee_password && unset P
 chmod 400 secrets/*
 
 # Your vaults' exact names:
